@@ -1,0 +1,6 @@
+{
+  "name": "DoH Lookup",
+  "description": "Fast, ad-free browser-local DNS-over-HTTPS lookup tool for A and AAAA records across Cloudflare, Google, and AliDNS.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

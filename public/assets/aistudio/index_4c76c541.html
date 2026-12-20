@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="referrer" content="no-referrer">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DNS Lookup</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: auto;
+      max-width: 1000px;
+      padding: 10px;
+    }
+
+    input {
+      padding: 10px;
+      display: block;
+      box-sizing: border-box;
+      font-size: medium;
+    }
+
+    dns-card {
+      border-radius: 15px;
+      padding: 20px;
+      background-color: #0003;
+      display: flex;
+      flex-direction: column;
+      row-gap: 20px;
+    }
+
+    dns-card .label {
+      font-weight: bold;
+    }
+
+    dns-card .card-header {
+      display: flex;
+      flex-direction: row;
+      justify-content: space-between;
+    }
+
+    .query-control {
+      display: flex;
+      flex-direction: row;
+      align-items: center;
+      column-gap: 10px;
+    }
+
+    .query-control button {
+      padding: 5px 15px;
+      padding: 5px 15px;
+      border-radius: 10px;
+      border: none;
+      background-color: #fffa;
+    }
+
+    .query-control button:hover {
+      background-color: #fffc;
+    }
+
+    .query-control button:active {
+      background-color: #fff8;
+    }
+
+    dns-card .title {
+      font-weight: bold;
+      font-size: larger;
+    }
+
+    dns-card .small-title {
+      font-weight: bold;
+      font-size: large;
+    }
+
+    .query-results-view {
+      row-gap: 15px;
+      display: flex;
+      flex-direction: column;
+    }
+
+    th, td {
+      overflow: hidden;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    tr td:nth-child(2),
+    tr td:nth-child(4),
+    tr th:nth-child(2),
+    tr th:nth-child(4)
+    {
+      padding-left: 5px;
+    }
+
+    thead th:nth-child(1) {
+      width: 10%;
+    }
+
+    thead th:nth-child(2) {
+      width: 15%;
+    }
+
+    thead th:nth-child(4) {
+      width: 10%;
+    }
+  </style>
+</head>
+
+<body>
+  <script>
+    const recordTypeOf = {
+      1: 'A',
+      2: 'NS',
+      5: 'CNAME',
+      6: 'SOA',
+      16: 'TXT',
+      28: 'AAAA',
+    }
+  </script>
+  <input placeholder="Enter domain name here" style="width: 100%;" id="domain-name">
+  <p>
+    Browser-local DNS queries are sending requests to DNS-over-HTTPS JSON API.
+  </p>
+  <ul style="list-style: none; padding: 0px;">
+    <li>
+      <dns-card>
+        <div class="card-header">
+          <span class="title">AliDNS</span>
+          <div class="query-control">
+            <span>
+              <span class="label">Endpoint</span>: dns.alidns.com
+            </span>
+            <button id="alidns-query-button">Query</button>
+          </div>
+        </div>
+        <div class="query-results-view">
+          <span class="small-title">A Records</span>
+          <table>
+            <thead>
+              <tr>
+                <th class="table-header-name">Name</th>
+                <th class="table-header-type">Type</th>
+                <th class="table-header-data">Data</th>
+                <th class="table-header-ttl">TTL</th>
+              </tr>
+            </thead>
+            <tbody id="alidns-A-records">
+              <!-- Results will be displayed here -->
+              <tr>
+                <td>localhost</td>
+                <td>A</td>
+                <td>127.0.0.1</td>
+                <td>600</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="query-results-view">
+          <span class="small-title">AAAA Records</span>
+          <table>
+            <thead>
+              <tr>
+                <th class="table-header-name">Name</th>
+                <th class="table-header-type">Type</th>
+                <th class="table-header-data">Data</th>
+                <th class="table-header-ttl">TTL</th>
+              </tr>
+            </thead>
+            <tbody id="alidns-AAAA-records">
+              <!-- Results will be displayed here -->
+              <tr>
+                <td>localhost</td>
+                <td>AAAA</td>
+                <td>::1</td>
+                <td>600</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </dns-card>
+    </li>
+  </ul>
+  <script type="module">
+    /** @type {HTMLInputElement} */
+    const domainNameInput = document.getElementById('domain-name');
+    /** @type {HTMLButtonElement} */
+    const aliQueryButton = document.getElementById('alidns-query-button');
+    aliQueryButton.addEventListener('click', async () => {
+      const domainName = domainNameInput.value;
+      for (const recordsType of ['A', 'AAAA']) {
+        /**
+         * AliDNS DoH JSON API documents
+         * https://www.alidns.com/knowledge?type=SETTING_DOCS#company_json
+         * https://www.alibabacloud.com/help/zh/dns/json-api-for-doh
+        */
+        /**
+         * @typedef {Object} JsonDnsResult
+         * @property {number} Status
+         * @property {boolean} TC
+         * @property {boolean} RD
+         * @property {boolean} RA
+         * @property {boolean} AD
+         * @property {boolean} CD
+         * @property {{name: string, type: number}} Question
+         * @property {{name: string, TTL: number, type: number, data: string}[]} Answer
+         * @property {string} [Authority]
+         * @property {string} [Additional]
+         * @property {string} [edns_client_subnet]
+         */
+        const recordsResponse = await fetch(`https://dns.alidns.com/resolve?name=${domainName}&type=${recordsType}`);
+        /** @type JsonDnsResult */
+        const recordsQueryResult = await recordsResponse.json();
+        document.getElementById(`alidns-${recordsType}-records`).innerHTML = recordsQueryResult.Answer.map(({ name, type, data, TTL }) => `<tr><td>${name}</td><td>${recordTypeOf[type]}</td><td>${data}</td><td>${TTL}</td></tr>`).join('\n');
+      }
+    });
+  </script>
+</body>
+
+</html>
